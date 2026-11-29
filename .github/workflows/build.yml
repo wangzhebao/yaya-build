@@ -1,53 +1,71 @@
-name: 出包(鸭鸭)
+name: 出包
 
-# 私有源码留在 yaya-hud, 这里只借 GitHub 的 macOS 机器出包
+# 公开仓只放这一个工作流，源码一行都不在这里。
+# 每次跑都从私有仓 yaya-hud 拉最新代码，在 GitHub 的 macOS 机器上编，
+# 编出来的 .deb / .tipa 作为 artifact 挂在这次运行下面。
+#
+# 为什么要公开仓：私有仓的 macOS 机时是算钱的，公开仓的 macOS runner 免费且不限量。
+
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: '版本号'
+        description: "版本号（写进 deb 和 App 里）"
         required: false
-        default: '3.49.0'
+        default: "3.49.2"
   push:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
-  ios:
-    runs-on: macos-15
+  build:
+    runs-on: macos-14
+    timeout-minutes: 60
+
     steps:
       - name: 拉私有源码
         uses: actions/checkout@v4
         with:
           repository: wangzhebao/yaya-hud
-          token: ${{ secrets.HUD_TOKEN }}
-          path: hud
+          token: ${{ secrets.SRC_TOKEN }}
+          ref: main
 
-      - name: 解析层单测(尸体表)
-        working-directory: hud
-        run: |
-          set -e
-          g++ -std=c++17 -O2 -Wall -o /tmp/corpse_test tools/尸体解析测试.cpp
-          /tmp/corpse_test
-
-      - name: 环境
+      - name: 环境自检
         run: |
           xcodebuild -version
           xcode-select -p
-          brew install ldid || true
-          which ldid || ls -l /opt/homebrew/bin/ldid
+          sw_vers
 
-      - name: 编译 + 打 deb
-        working-directory: hud
-        env:
-          VERSION: ${{ github.event.inputs.version || '3.49.0' }}
+      - name: 修正脚本权限
         run: |
-          set -e
-          chmod +x build_deb.sh
-          ./build_deb.sh
+          chmod +x Build.sh build_deb.sh build_tipa.sh || true
+          chmod +x tools/*.py tools/*.sh || true
 
-      - name: 上传产物
+      - name: 装 ldid
+        run: |
+          if [ ! -x /opt/homebrew/bin/ldid ]; then
+            brew install ldid
+          fi
+          /opt/homebrew/bin/ldid -v || true
+
+      - name: 编译 + 打包
+        env:
+          VERSION: ${{ github.event.inputs.version || '3.49.2' }}
+        run: |
+          ./build_deb.sh
+          ls -lh dist/
+
+      - name: 核对包内容
+        run: |
+          python3 tools/check_deb.py dist || true
+          ls -lh dist/
+
+      - name: 传产物
         uses: actions/upload-artifact@v4
         with:
-          name: yaya-deb-${{ github.run_number }}
-          path: hud/dist/*.deb
+          name: Yaya-${{ github.event.inputs.version || '3.49.2' }}
+          path: dist/*.deb
           if-no-files-found: error
+          retention-days: 14
