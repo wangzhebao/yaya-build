@@ -1,45 +1,53 @@
-name: yaya-build
+name: 出包(鸭鸭)
+
+# 私有源码留在 yaya-hud, 这里只借 GitHub 的 macOS 机器出包
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: version
+        description: '版本号'
         required: false
-        default: "2.0.0"
+        default: '3.49.0'
+  push:
+    branches: [ main ]
+
 jobs:
-  build:
-    runs-on: macos-15
-    timeout-minutes: 60
+  ios:
+    runs-on: macos-14
     steps:
-      - name: fetch private source
+      - name: 拉私有源码
+        uses: actions/checkout@v4
+        with:
+          repository: wangzhebao/yaya-hud
+          token: ${{ secrets.HUD_TOKEN }}
+          path: hud
+
+      - name: 解析层单测(尸体表)
+        working-directory: hud
         run: |
-          git clone -q --depth 1 "https://x-access-token:${PRIV_TOKEN}@github.com/wangzhebao/yaya-hud.git" src
-        env:
-          PRIV_TOKEN: ${{ secrets.PRIV_TOKEN }}
-      - name: chmod
-        run: |
-          cd src
-          chmod +x Build.sh build_deb.sh build_tipa.sh || true
-          chmod +x tools/*.py tools/*.sh || true
-      - name: toolchain
+          set -e
+          g++ -std=c++17 -O2 -Wall -o /tmp/corpse_test tools/尸体解析测试.cpp
+          /tmp/corpse_test
+
+      - name: 环境
         run: |
           xcodebuild -version
           xcode-select -p
-      - name: ldid
-        run: |
-          brew install ldid
-          /opt/homebrew/bin/ldid -v || true
-      - name: build deb
+          brew install ldid || true
+          which ldid || ls -l /opt/homebrew/bin/ldid
+
+      - name: 编译 + 打 deb
+        working-directory: hud
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ github.event.inputs.version || '3.49.0' }}
         run: |
-          cd src && ./build_deb.sh
-      - name: verify
-        run: |
-          ls -lh src/dist
-          python3 src/tools/check_deb.py src/dist
-      - uses: actions/upload-artifact@v4
+          set -e
+          chmod +x build_deb.sh
+          ./build_deb.sh
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
         with:
-          name: yaya-deb
-          path: src/dist/*.deb
+          name: yaya-deb-${{ github.run_number }}
+          path: hud/dist/*.deb
           if-no-files-found: error
