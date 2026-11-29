@@ -1,9 +1,15 @@
 name: probe
 on: workflow_dispatch
 jobs:
-  mac:
-    runs-on: macos-14
+  linux:
+    runs-on: ubuntu-latest
     steps:
-      - run: |
-          uname -a
-          xcodebuild -version
+      - run: uname -a
+  mac13:
+    runs-on: macos-13
+    steps:
+      - run: uname -a
+  mac15:
+    runs-on: macos-15
+    steps:
+      - run: uname -a
