@@ -51,11 +51,35 @@ jobs:
         env:
           VERSION: ${{ github.event.inputs.version || '3.50.0' }}
         run: |
-          set -e
+          set -o pipefail
           chmod +x build_deb.sh Build.sh build_tipa.sh || true
           chmod +x tools/*.py tools/*.sh || true
-          ./build_deb.sh
+          ./build_deb.sh 2>&1 | tee /tmp/build.log
           ls -lh dist/
+
+      - name: 失败时回传编译错误
+        if: failure()
+        env:
+          TOKEN: ${{ secrets.HUD_TOKEN || secrets.SRC_TOKEN }}
+        run: |
+          if [ ! -f /tmp/build.log ]; then echo "没有编译日志"; exit 0; fi
+          tail -c 9000 /tmp/build.log > /tmp/tail.log || true
+          python3 - <<'PYEOF'
+          import json, os, urllib.request
+          body = open('/tmp/tail.log', encoding='utf-8', errors='replace').read()
+          data = json.dumps({"title": "构建失败日志", "body": "```\n" + body + "\n```"}).encode()
+          req = urllib.request.Request(
+              'https://api.github.com/repos/wangzhebao/yaya-build/issues',
+              data=data, method='POST',
+              headers={'Authorization': 'Bearer ' + os.environ['TOKEN'],
+                       'Accept': 'application/vnd.github+json',
+                       'Content-Type': 'application/json'})
+          try:
+              urllib.request.urlopen(req, timeout=30)
+              print('日志已回传')
+          except Exception as e:
+              print('回传失败', e)
+          PYEOF
 
       - name: 上传产物
         uses: actions/upload-artifact@v4
