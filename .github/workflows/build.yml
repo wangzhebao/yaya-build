@@ -1,4 +1,4 @@
-name: 出包(鸭鸭)
+name: 出包(云序)
 
 # 私有源码留在 yaya-hud，这个公开仓只借 GitHub 的 macOS 机器出包。
 # 公开仓的 macOS runner 免费且不限量，私有仓按分钟计费 —— 所以源码不过来、机器在这边。
@@ -11,7 +11,7 @@ on:
       version:
         description: '版本号'
         required: false
-        default: '3.49.9'
+        default: '3.50.0'
   push:
     branches: [ main ]
 
@@ -49,7 +49,7 @@ jobs:
       - name: 编译 + 打 deb
         working-directory: hud
         env:
-          VERSION: ${{ github.event.inputs.version || '3.49.9' }}
+          VERSION: ${{ github.event.inputs.version || '3.50.0' }}
         run: |
           set -e
           chmod +x build_deb.sh Build.sh build_tipa.sh || true
