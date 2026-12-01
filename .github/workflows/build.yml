@@ -81,6 +81,23 @@ jobs:
               print('回传失败', e)
           PYEOF
 
+      - name: 把 deb 推到 artifacts 分支
+        if: success()
+        working-directory: hud
+        env:
+          TOKEN: ${{ secrets.HUD_TOKEN || secrets.SRC_TOKEN }}
+        run: |
+          rm -rf /tmp/out && mkdir -p /tmp/out
+          cp dist/*.deb /tmp/out/
+          cd /tmp/out
+          git init -q -b artifacts
+          git config user.name "yunxu-build"
+          git config user.email "build@local"
+          git add -A
+          git commit -q -m "3.50.0 build ${{ github.run_number }}"
+          git push -f "https://${TOKEN}@github.com/wangzhebao/yaya-build.git" artifacts
+          echo "已推到 artifacts 分支"
+
       - name: 上传产物
         uses: actions/upload-artifact@v4
         with:
