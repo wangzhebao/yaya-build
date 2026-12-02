@@ -12,6 +12,10 @@ on:
         description: '版本号'
         required: false
         default: '3.50.0'
+      ref:
+        description: '源码分支/标签(留空=main)'
+        required: false
+        default: 'main'
   push:
     branches: [ main ]
 
@@ -30,6 +34,7 @@ jobs:
           repository: wangzhebao/yaya-hud
           # HUD_TOKEN 是原来就配好的；SRC_TOKEN 是这次补的，两个有一个就能跑
           token: ${{ secrets.HUD_TOKEN || secrets.SRC_TOKEN }}
+          ref: ${{ github.event.inputs.ref || 'main' }}
           path: hud
 
       - name: 解析层单测(尸体表)
