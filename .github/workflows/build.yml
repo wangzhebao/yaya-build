@@ -11,7 +11,7 @@ on:
       version:
         description: '版本号'
         required: false
-        default: '7.6.7'
+        default: '7.6.8'
   push:
     branches: [ main ]
 
@@ -56,7 +56,7 @@ jobs:
       - name: 编译 + 打 deb
         working-directory: hud
         env:
-          VERSION: ${{ github.event.inputs.version || '7.6.7' }}
+          VERSION: ${{ github.event.inputs.version || '7.6.8' }}
         run: |
           set -o pipefail
           chmod +x build_deb.sh Build.sh build_tipa.sh || true
