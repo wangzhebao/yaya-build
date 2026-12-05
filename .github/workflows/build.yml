@@ -11,7 +11,7 @@ on:
       version:
         description: '版本号'
         required: false
-        default: '7.6.8'
+        default: '8.0.0'
   push:
     branches: [ main ]
 
@@ -46,6 +46,13 @@ jobs:
           g++ -std=c++17 -O2 -Wall -o /tmp/weapon_test tools/武器解析测试.cpp
           /tmp/weapon_test
 
+      - name: 解析层单测(物品名库 / 三种行结构)
+        working-directory: hud
+        run: |
+          set -e
+          g++ -std=c++17 -O2 -Wall -o /tmp/namelib_test tools/物品名库测试.cpp
+          /tmp/namelib_test
+
       - name: 环境
         run: |
           xcodebuild -version
@@ -56,7 +63,7 @@ jobs:
       - name: 编译 + 打 deb
         working-directory: hud
         env:
-          VERSION: ${{ github.event.inputs.version || '7.6.8' }}
+          VERSION: ${{ github.event.inputs.version || '8.0.0' }}
         run: |
           set -o pipefail
           chmod +x build_deb.sh Build.sh build_tipa.sh || true
